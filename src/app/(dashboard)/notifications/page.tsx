@@ -10,6 +10,68 @@ const input =
   'w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-indigo-500 focus:outline-none';
 const label = 'mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-400';
 
+type AnnouncementValue = { enabled: boolean; title: string; body: string; titleAm: string; bodyAm: string };
+
+/** The card users see on the web and the phone, while switched on. */
+function Announcement() {
+  const queryClient = useQueryClient();
+  const saved = useQuery({ queryKey: ['announcement'], queryFn: api.getAnnouncement });
+  // What is being typed; the saved one until then.
+  const [draft, setDraft] = useState<AnnouncementValue | null>(null);
+  const value = draft ?? saved.data ?? { enabled: false, title: '', body: '', titleAm: '', bodyAm: '' };
+  const save = useMutation({
+    mutationFn: (next: AnnouncementValue) => api.saveAnnouncement(next),
+    onSuccess: (next) => {
+      queryClient.setQueryData(['announcement'], next);
+      setDraft(null);
+    },
+  });
+
+  return (
+    <form
+      className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-6"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate(value);
+      }}
+    >
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <h2 className="text-sm font-bold text-white">Announcement card</h2>
+          <p className="text-xs text-slate-400">Shown in the middle of the screen on the web and the phone app until the user closes it or you switch it off.</p>
+        </div>
+        <label className="flex items-center gap-2 text-sm font-semibold text-slate-200">
+          <input type="checkbox" checked={value.enabled} onChange={(e) => setDraft({ ...value, enabled: e.target.checked })} />
+          {value.enabled ? 'On' : 'Off'}
+        </label>
+      </div>
+      <div>
+        <label className={label} htmlFor="a-title">Title</label>
+        <input id="a-title" className={input} maxLength={120} value={value.title} onChange={(e) => setDraft({ ...value, title: e.target.value })} />
+      </div>
+      <div>
+        <label className={label} htmlFor="a-body">Message</label>
+        <textarea id="a-body" className={`${input} min-h-24`} maxLength={1000} value={value.body} onChange={(e) => setDraft({ ...value, body: e.target.value })} />
+      </div>
+      <div>
+        <label className={label} htmlFor="a-title-am">Title in Amharic (optional)</label>
+        <input id="a-title-am" className={input} maxLength={120} value={value.titleAm} onChange={(e) => setDraft({ ...value, titleAm: e.target.value })} />
+      </div>
+      <div>
+        <label className={label} htmlFor="a-body-am">Message in Amharic (optional)</label>
+        <textarea id="a-body-am" className={`${input} min-h-24`} maxLength={1000} value={value.bodyAm} onChange={(e) => setDraft({ ...value, bodyAm: e.target.value })} />
+      </div>
+      <div className="flex items-center gap-3">
+        <button type="submit" disabled={!draft || !value.title.trim() || !value.body.trim() || save.isPending} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-50">
+          {save.isPending ? 'Saving…' : 'Save announcement'}
+        </button>
+        {save.isSuccess && !draft && <span className="text-xs text-emerald-400">Saved.</span>}
+        {(save.error ?? saved.error) && <span className="text-xs text-rose-400">{(save.error ?? saved.error)!.message}</span>}
+      </div>
+    </form>
+  );
+}
+
 export default function NotificationsPage() {
   const queryClient = useQueryClient();
   const [title, setTitle] = useState('');
@@ -43,6 +105,8 @@ export default function NotificationsPage() {
 
   return (
     <div className="max-w-4xl space-y-8">
+      <Announcement />
+
       <form
         className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-6"
         onSubmit={(e) => {

@@ -1,3 +1,4 @@
+import { takeTurnstileToken } from '@/components/Turnstile';
 import {
   AdminUser,
   AdminRoleInfo,
@@ -159,7 +160,7 @@ export const adminApi = {
   login: async (email: string, password: string): Promise<{ token: string; refreshToken: string; email: string; role: string }> => {
     const data = await request<{ token: string; refreshToken: string; email: string; role: string }>('/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, turnstileToken: takeTurnstileToken() }),
     });
     markSignedIn();
     setStoredToken(data.token);
@@ -289,6 +290,11 @@ export const adminApi = {
   getPaymentVerification: () => request<PaymentVerificationSettings>('/payment-verification'),
   updatePaymentVerification: (settings: PaymentVerificationSettings) =>
     request<PaymentVerificationSettings>('/payment-verification', { method: 'PUT', body: JSON.stringify(settings) }),
+
+  // The announcement card shown on the web and the phone
+  getAnnouncement: () => request<{ enabled: boolean; title: string; body: string; titleAm: string; bodyAm: string }>('/notifications/announcement'),
+  saveAnnouncement: (input: { enabled: boolean; title: string; body: string; titleAm: string; bodyAm: string }) =>
+    request<{ enabled: boolean; title: string; body: string; titleAm: string; bodyAm: string }>('/notifications/announcement', { method: 'PUT', body: JSON.stringify(input) }),
 
   // Notifications sent to users from the admin panel
   listBroadcasts: () => request<AdminBroadcast[]>('/notifications'),
@@ -454,6 +460,9 @@ export const adminApi = {
     if (params?.forPos) q.set('forPos', 'true');
     return request<SupportedBank[]>(`/banks?${q.toString()}`);
   },
+
+  /** Adds cheki's banks and wallets that are not listed yet, switched off. */
+  syncChekiBanks: async (): Promise<{ added: string[] }> => request<{ added: string[] }>('/banks/sync-cheki', { method: 'POST' }),
 
   getBank: async (id: string): Promise<SupportedBank> => {
     return request<SupportedBank>(`/banks/${id}`);

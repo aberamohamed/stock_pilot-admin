@@ -8,6 +8,7 @@ import {
   Wallet,
   Building,
   Plus,
+  RefreshCw,
   Edit2,
   Trash2,
   Loader2,
@@ -59,6 +60,11 @@ export default function BanksPage() {
     },
   });
 
+  const syncMutation = useMutation({
+    mutationFn: () => adminApi.syncChekiBanks(),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['banks'] }),
+  });
+
   const filtered = (banks || []).filter((b) => {
     if (typeFilter === 'all') return true;
     return b.type === typeFilter;
@@ -75,14 +81,33 @@ export default function BanksPage() {
           </p>
         </div>
 
-        <button
-          onClick={() => setIsCreating(true)}
-          className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-md shadow-indigo-600/30 transition-all self-start cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Payment Method</span>
-        </button>
+        <div className="flex items-center gap-2 self-start">
+          <button
+            onClick={() => syncMutation.mutate()}
+            disabled={syncMutation.isPending}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-700 text-slate-200 hover:bg-slate-800 font-semibold text-xs transition-all cursor-pointer disabled:opacity-50"
+          >
+            <RefreshCw className={`w-4 h-4 ${syncMutation.isPending ? 'animate-spin' : ''}`} />
+            <span>Sync from cheki</span>
+          </button>
+          <button
+            onClick={() => setIsCreating(true)}
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs shadow-md shadow-indigo-600/30 transition-all self-start cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Payment Method</span>
+          </button>
+        </div>
       </div>
+
+      {syncMutation.data && (
+        <p className="text-xs text-emerald-400">
+          {syncMutation.data.added.length
+            ? `Added ${syncMutation.data.added.length}, switched off: ${syncMutation.data.added.join(', ')}.`
+            : 'Nothing new: every bank and wallet from cheki is already listed.'}
+        </p>
+      )}
+      {syncMutation.error && <p className="text-xs text-rose-400">{syncMutation.error.message}</p>}
 
       {/* Type Filter Tabs */}
       <div className="inline-flex p-1 rounded-xl bg-slate-900 border border-slate-800 self-start">

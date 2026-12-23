@@ -13,7 +13,9 @@ const apiOrigin = (() => {
 const csp = [
   "default-src 'self'",
   // Next.js writes small inline scripts for hydration; 'unsafe-eval' is only for the dev server.
-  `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"}`,
+  `script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com${isProd ? '' : " 'unsafe-eval'"}`,
+  // The bot check on the sign-in form runs in Cloudflare's own frame.
+  "frame-src 'self' https://challenges.cloudflare.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://res.cloudinary.com",
   "font-src 'self' data:",

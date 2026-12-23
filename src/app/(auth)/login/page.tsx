@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-context';
+import { Turnstile } from '@/components/Turnstile';
 import { Lock, Mail, ShieldAlert, Sparkles, ArrowRight, Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
@@ -108,6 +109,8 @@ export default function LoginPage() {
                 />
               </div>
             </div>
+
+            <Turnstile />
 
             <button
               type="submit"
