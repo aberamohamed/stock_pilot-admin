@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { adminApi } from '@/lib/api';
+import { usePagination } from '@/components/pagination';
 import { SupportedBank } from '@/lib/types';
 import {
   Wallet,
@@ -69,6 +70,7 @@ export default function BanksPage() {
     if (typeFilter === 'all') return true;
     return b.type === typeFilter;
   });
+  const { pageRows, footer } = usePagination(filtered);
 
   return (
     <div className="space-y-6">
@@ -138,139 +140,80 @@ export default function BanksPage() {
           <p className="text-xs text-slate-500 mt-1">Add a bank account or digital wallet to start collecting payments.</p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {filtered.map((bank) => {
-            const isWallet = bank.type === 'wallet';
-            return (
-              <div
-                key={bank.id}
-                className="rounded-2xl border border-slate-800 bg-slate-900/60 p-5 flex flex-col justify-between hover:border-slate-700 transition-all"
-              >
-                <div>
-                  {/* Top Bar: Icon, Name & Code */}
-                  <div className="flex items-start justify-between gap-3 mb-3">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`p-2.5 rounded-xl ${
-                          isWallet
-                            ? 'bg-violet-500/10 text-violet-400 border border-violet-500/20'
-                            : 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
+        <div className="rounded-xl border border-slate-800 overflow-hidden">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-slate-950 text-xs uppercase text-slate-400">
+                <tr>
+                  <th className="p-3">Name</th>
+                  <th className="p-3">Type</th>
+                  <th className="p-3">Account</th>
+                  <th className="p-3">Used for</th>
+                  <th className="p-3">Order</th>
+                  <th className="p-3">Status</th>
+                  <th className="p-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {pageRows.map((bank) => (
+                  <tr key={bank.id} className="border-t border-slate-800 text-slate-200 hover:bg-slate-900">
+                    <td className="p-3">
+                      <span className="font-semibold text-white">{bank.name}</span>
+                      <div className="font-mono text-xs text-slate-500">{bank.code}</div>
+                    </td>
+                    <td className="p-3">
+                      <span className="inline-flex items-center gap-1.5 capitalize">
+                        {bank.type === 'wallet' ? <Wallet className="w-4 h-4 text-violet-400" /> : <Building className="w-4 h-4 text-indigo-400" />}
+                        {bank.type}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      {bank.accountNumber && <div className="font-mono text-indigo-400">{bank.accountNumber}</div>}
+                      {bank.merchantCode && <div className="font-mono text-violet-400">Till {bank.merchantCode}</div>}
+                      {bank.accountName && <div className="text-xs text-slate-400">{bank.accountName}</div>}
+                      {!bank.accountNumber && !bank.merchantCode && !bank.accountName && <span className="text-slate-600">—</span>}
+                    </td>
+                    <td className="p-3 text-xs">
+                      {[bank.supportsSubscription && 'Subscriptions', bank.supportsPos && 'POS'].filter(Boolean).join(', ') || '—'}
+                    </td>
+                    <td className="p-3">{bank.sortOrder}</td>
+                    <td className="p-3">
+                      <button
+                        onClick={() => toggleStatusMutation.mutate({ id: bank.id, status: { isActive: !bank.isActive } })}
+                        title="Toggle active status"
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
+                          bank.isActive
+                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
+                            : 'bg-slate-800 text-slate-500 border border-slate-700 hover:bg-slate-700'
                         }`}
                       >
-                        {isWallet ? <Wallet className="w-5 h-5" /> : <Building className="w-5 h-5" />}
+                        {bank.isActive ? 'Active' : 'Inactive'}
+                      </button>
+                    </td>
+                    <td className="p-3">
+                      <div className="flex justify-end gap-1.5">
+                        <button
+                          onClick={() => setEditingBank(bank)}
+                          aria-label={`Edit ${bank.name}`}
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors cursor-pointer"
+                        >
+                          <Edit2 className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setDeletingId(bank.id)}
+                          aria-label={`Delete ${bank.name}`}
+                          className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-500/10 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
                       </div>
-                      <div>
-                        <h3 className="font-bold text-white text-sm leading-tight">{bank.name}</h3>
-                        <span className="font-mono text-[10px] text-slate-400 uppercase tracking-wide">
-                          Code: {bank.code}
-                        </span>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() =>
-                        toggleStatusMutation.mutate({
-                          id: bank.id,
-                          status: { isActive: !bank.isActive },
-                        })
-                      }
-                      title="Toggle active status"
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider transition-colors cursor-pointer ${
-                        bank.isActive
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20'
-                          : 'bg-slate-800 text-slate-500 border border-slate-700 hover:bg-slate-700'
-                      }`}
-                    >
-                      {bank.isActive ? 'Active' : 'Inactive'}
-                    </button>
-                  </div>
-
-                  {/* Account / Merchant details */}
-                  <div className="my-3 p-3 rounded-xl bg-slate-950/70 border border-slate-800/80 space-y-1.5 text-xs">
-                    {bank.accountName && (
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Account Name:</span>
-                        <span className="text-slate-200 font-medium">{bank.accountName}</span>
-                      </div>
-                    )}
-                    {bank.accountNumber && (
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Account No:</span>
-                        <span className="font-mono text-indigo-400 font-bold">{bank.accountNumber}</span>
-                      </div>
-                    )}
-                    {bank.merchantCode && (
-                      <div className="flex justify-between">
-                        <span className="text-slate-500">Till / Merchant:</span>
-                        <span className="font-mono text-violet-400 font-bold">{bank.merchantCode}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Receipt verification URL pattern preview */}
-                  {bank.receiptUrlPattern && (
-                    <div className="mb-3 text-[11px] text-slate-400 truncate">
-                      <span className="text-slate-500 block mb-0.5">Receipt Verification:</span>
-                      <code className="text-[10px] text-emerald-400 font-mono bg-slate-950 px-1.5 py-0.5 rounded border border-slate-800">
-                        {bank.receiptUrlPattern}
-                      </code>
-                    </div>
-                  )}
-
-                  {/* Instructions */}
-                  {bank.instructions && (
-                    <p className="text-xs text-slate-400 italic line-clamp-2 mb-3">
-                      &ldquo;{bank.instructions}&rdquo;
-                    </p>
-                  )}
-
-                  {/* Capability Badges */}
-                  <div className="flex flex-wrap gap-1.5 mb-4">
-                    <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-medium ${
-                        bank.supportsSubscription
-                          ? 'bg-blue-500/10 text-blue-400 border border-blue-500/20'
-                          : 'bg-slate-800 text-slate-500'
-                      }`}
-                    >
-                      {bank.supportsSubscription ? '✓ Subscriptions' : '✕ No Subscriptions'}
-                    </span>
-                    <span
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-medium ${
-                        bank.supportsPos
-                          ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
-                          : 'bg-slate-800 text-slate-500'
-                      }`}
-                    >
-                      {bank.supportsPos ? '✓ POS Cashier' : '✕ No POS'}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Bottom Actions */}
-                <div className="pt-3 border-t border-slate-800/80 flex items-center justify-between">
-                  <span className="text-[10px] text-slate-500 font-mono">
-                    Order: {bank.sortOrder}
-                  </span>
-
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      onClick={() => setEditingBank(bank)}
-                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors cursor-pointer"
-                    >
-                      <Edit2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onClick={() => setDeletingId(bank.id)}
-                      className="p-1.5 rounded-lg bg-slate-800 hover:bg-red-500/10 text-slate-400 hover:text-red-400 transition-colors cursor-pointer"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {footer}
         </div>
       )}
 
