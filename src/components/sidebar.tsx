@@ -14,7 +14,6 @@ import {
   FileSpreadsheet,
   Wallet,
   ShieldCheck,
-  Sparkles,
   Handshake,
   UserCog,
   KeyRound,
@@ -159,9 +158,8 @@ export function Sidebar() {
     <aside className="fixed inset-y-0 left-0 w-64 border-r border-slate-800 bg-slate-900/90 backdrop-blur-xl flex flex-col z-30 select-none">
       {/* Brand Header */}
       <div className="h-16 px-6 flex items-center gap-3 border-b border-slate-800">
-        <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 shadow-md shadow-indigo-500/20 text-white">
-          <Sparkles className="w-5 h-5" />
-        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src="/logo.png" alt="Nexora" className="w-9 h-9 rounded-xl bg-white p-0.5" />
         <div>
           <span className="font-bold text-sm text-white tracking-tight block leading-tight">
             Nexora Admin
