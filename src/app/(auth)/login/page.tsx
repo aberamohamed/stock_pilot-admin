@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/auth-context';
+import { Turnstile } from '@/components/Turnstile';
 import { Lock, Mail, ShieldAlert, Sparkles, ArrowRight, Loader2 } from 'lucide-react';
 
 export default function LoginPage() {
@@ -52,9 +53,8 @@ export default function LoginPage() {
       <div className="relative w-full max-w-md">
         {/* Header Branding */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 shadow-lg shadow-indigo-500/25 mb-4">
-            <Sparkles className="w-7 h-7 text-white" />
-          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="Nexora" className="inline-block w-16 h-16 rounded-2xl bg-white p-1 shadow-lg mb-4" />
           <h1 className="text-2xl font-bold tracking-tight text-white">Nexora Stock Pilot</h1>
           <p className="text-sm text-slate-400 mt-1">Platform Management & Supervision Console</p>
         </div>
@@ -108,6 +108,8 @@ export default function LoginPage() {
                 />
               </div>
             </div>
+
+            <Turnstile />
 
             <button
               type="submit"

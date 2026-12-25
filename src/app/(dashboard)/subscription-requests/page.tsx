@@ -20,11 +20,13 @@ import {
 } from 'lucide-react';
 
 /** What a payment is for, naming the branch or user that was created and is waiting for it. */
-function describeRequest(req: { kind: string; quantity: number; months?: number; branchName?: string | null; userName?: string | null }): string {
+function describeRequest(req: { kind: string; quantity: number; months?: number; branchName?: string | null; userName?: string | null; verificationAmount?: number }): string {
   const months = req.months && req.months > 1 ? ` · ${req.months} months` : '';
-  if (req.kind === 'activation') return `First payment${months}`;
-  if (req.kind === 'renewal') return `Renewal${req.branchName ? ` · ${req.branchName}` : ''}${months}`;
-  if (req.kind === 'branch' && req.branchName) return `New branch: ${req.branchName}${months}`;
+  const verification = req.verificationAmount ? ' + verification' : '';
+  if (req.kind === 'verification') return `Verification service${req.branchName ? ` · ${req.branchName}` : ''}${months}`;
+  if (req.kind === 'activation') return `First payment${months}${verification}`;
+  if (req.kind === 'renewal') return `Renewal${req.branchName ? ` · ${req.branchName}` : ''}${months}${verification}`;
+  if (req.kind === 'branch' && req.branchName) return `New branch: ${req.branchName}${months}${verification}`;
   if (req.kind === 'user' && req.userName) return `New user: ${req.userName}${req.branchName ? ` · ${req.branchName}` : ''}`;
   return `${req.quantity} × ${req.kind}${req.branchName ? ` · ${req.branchName}` : ''}`;
 }
@@ -476,7 +478,7 @@ function ReviewDecisionModal({
                 Are you sure you want to approve{' '}
                 <strong className="text-white">{request.organizationName}</strong> for{' '}
                 <strong className="text-indigo-400">
-                  {request.kind === 'activation' ? 'the first payment' : describeRequest(request)}
+                  {request.kind === 'activation' && !request.verificationAmount ? 'the first payment' : describeRequest(request)}
                 </strong>{' '}
                 (ETB {request.amount.toLocaleString()})? Their access and limits update right away.
               </>

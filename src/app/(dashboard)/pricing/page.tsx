@@ -12,7 +12,7 @@ export default function PricingPage() {
   const { data, isLoading } = useQuery({ queryKey: ['billing-settings'], queryFn: api.getBillingSettings });
   const history = useQuery({ queryKey: ['billing-settings', 'history'], queryFn: api.billingSettingsHistory }).data ?? [];
   // Edits live in `draft`; until there are any the form shows what is saved.
-  const [draft, setDraft] = useState<{ branchPrice: string; extraUserPrice: string; usersPerBranch: string; periodDays: string; firstPaymentBonusDays: string } | null>(null);
+  const [draft, setDraft] = useState<{ branchPrice: string; extraUserPrice: string; usersPerBranch: string; periodDays: string; firstPaymentBonusDays: string; verificationPrice: string } | null>(null);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const form = draft ?? {
@@ -21,12 +21,13 @@ export default function PricingPage() {
     usersPerBranch: data ? String(data.usersPerBranch) : '',
     periodDays: data ? String(data.periodDays) : '',
     firstPaymentBonusDays: data ? String(data.firstPaymentBonusDays) : '',
+    verificationPrice: data ? String(data.verificationPrice ?? 0) : '',
   };
   const edit = (field: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => {
     setSaved(false);
     setDraft({ ...form, [field]: e.target.value });
   };
-  const { branchPrice, extraUserPrice, usersPerBranch, periodDays, firstPaymentBonusDays } = form;
+  const { branchPrice, extraUserPrice, usersPerBranch, periodDays, firstPaymentBonusDays, verificationPrice } = form;
 
   const save = useMutation({
     mutationFn: () =>
@@ -36,6 +37,7 @@ export default function PricingPage() {
         usersPerBranch: Number(usersPerBranch),
         periodDays: Number(periodDays),
         firstPaymentBonusDays: Number(firstPaymentBonusDays),
+        verificationPrice: Number(verificationPrice),
       }),
     onSuccess: () => {
       setDraft(null);
@@ -50,7 +52,7 @@ export default function PricingPage() {
   });
 
   const valid = Number(branchPrice) > 0 && Number(extraUserPrice) > 0 && Number.isInteger(Number(usersPerBranch)) && Number(usersPerBranch) >= 1 &&
-    Number.isInteger(Number(periodDays)) && Number(periodDays) >= 1 && Number.isInteger(Number(firstPaymentBonusDays)) && Number(firstPaymentBonusDays) >= 0;
+    Number.isInteger(Number(periodDays)) && Number(periodDays) >= 1 && Number.isInteger(Number(firstPaymentBonusDays)) && Number(firstPaymentBonusDays) >= 0 && verificationPrice !== '' && Number(verificationPrice) >= 0;
 
   return (
     <div className="max-w-xl space-y-6">
@@ -84,6 +86,12 @@ export default function PricingPage() {
           <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-400">Extra user price (ETB)</label>
           <input className={input} type="number" min={1} step="any" value={extraUserPrice} onChange={edit('extraUserPrice')} disabled={isLoading} required />
           <p className="mt-1 text-xs text-slate-500">Each user beyond what the branches include (pharmacist, cashier, other).</p>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-400">Verification service (ETB per branch per month)</label>
+          <input className={input} type="number" min={0} step="any" value={verificationPrice} onChange={edit('verificationPrice')} disabled={isLoading} required />
+          <p className="mt-1 text-xs text-slate-500">Checking customers&apos; bank and Telebirr receipts. A pharmacy gets one free day from its first check. 0 makes it free for everyone.</p>
         </div>
 
         <div className="grid grid-cols-2 gap-4">

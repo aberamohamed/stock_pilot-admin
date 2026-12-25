@@ -69,7 +69,7 @@ export interface PlatformAnalytics {
   recentUpgrades: Array<{
     id: string;
     organizationName: string;
-    kind: 'activation' | 'renewal' | 'branch' | 'user';
+    kind: 'activation' | 'renewal' | 'branch' | 'user' | 'verification';
     quantity: number;
     amount: number;
     paymentMethod: string;
@@ -164,10 +164,12 @@ export interface SubscriptionUpgradeRequest {
   requestedByEmail: string | null;
   requestedByMobile: string | null;
   /** activation: the first payment; renewal: every seat for another period; branch / user: more seats. */
-  kind: 'activation' | 'renewal' | 'branch' | 'user';
+  kind: 'activation' | 'renewal' | 'branch' | 'user' | 'verification';
   quantity: number;
   /** Months of access the payment buys. */
   months?: number;
+  /** The part of the amount that is for the verification service. */
+  verificationAmount?: number;
   amount: number;
   /** The branch a renewal or an extra user is for. */
   branchId: string | null;
@@ -317,6 +319,8 @@ export interface BillingSettings {
   periodDays: number;
   /** Extra days on an organization's first payment only. */
   firstPaymentBonusDays: number;
+  /** ETB per branch per month for receipt verification; 0 means free. */
+  verificationPrice?: number;
 }
 
 export interface BillingSettingsChange extends BillingSettings {
